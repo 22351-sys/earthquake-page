@@ -1,0 +1,1194 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>地震工程数据服务 | PEER地震数据 · 反应谱选取 · 易损性分析</title>
+    <style>
+        :root {
+            --primary: #1a3c5e;
+            --primary-light: #1e5a8a;
+            --accent: #0ea5e9;
+            --accent-light: #38bdf8;
+            --gold: #f59e0b;
+            --orange: #f97316;
+            --xianyu-orange: #ff6b2b;
+            --xianyu-orange-hover: #e85d1f;
+            --bg: #f8fafc;
+            --bg-card: #ffffff;
+            --text: #1e293b;
+            --text-secondary: #64748b;
+            --text-light: #94a3b8;
+            --border: #e2e8f0;
+            --border-light: #f1f5f9;
+            --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
+            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.07), 0 2px 4px -2px rgba(0, 0, 0, 0.05);
+            --shadow-md: 0 10px 25px -5px rgba(0, 0, 0, 0.08), 0 4px 10px -6px rgba(0, 0, 0, 0.04);
+            --shadow-lg: 0 20px 40px -10px rgba(0, 0, 0, 0.1), 0 8px 20px -10px rgba(0, 0, 0, 0.06);
+            --shadow-xl: 0 25px 50px -12px rgba(0, 0, 0, 0.15);
+            --radius-sm: 8px;
+            --radius: 12px;
+            --radius-lg: 16px;
+            --radius-xl: 20px;
+            --transition: 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            --transition-slow: 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', 'Helvetica Neue', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.7;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            overflow-x: hidden;
+        }
+
+        /* ============ 背景装饰 ============ */
+        .bg-decoration {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+            overflow: hidden;
+        }
+
+        .bg-circle {
+            position: absolute;
+            border-radius: 50%;
+            opacity: 0.04;
+            filter: blur(80px);
+        }
+
+        .bg-circle-1 {
+            width: 600px;
+            height: 600px;
+            background: #0ea5e9;
+            top: -200px;
+            right: -150px;
+            animation: float1 20s ease-in-out infinite;
+        }
+
+        .bg-circle-2 {
+            width: 500px;
+            height: 500px;
+            background: #1a3c5e;
+            bottom: -180px;
+            left: -150px;
+            animation: float2 18s ease-in-out infinite;
+        }
+
+        .bg-circle-3 {
+            width: 350px;
+            height: 350px;
+            background: #f59e0b;
+            top: 50%;
+            left: 55%;
+            animation: float3 22s ease-in-out infinite;
+        }
+
+        @keyframes float1 {
+            0%,
+            100% {
+                transform: translate(0, 0) scale(1);
+            }
+            33% {
+                transform: translate(-40px, 30px) scale(1.05);
+            }
+            66% {
+                transform: translate(25px, -20px) scale(0.95);
+            }
+        }
+
+        @keyframes float2 {
+            0%,
+            100% {
+                transform: translate(0, 0) scale(1);
+            }
+            33% {
+                transform: translate(35px, -25px) scale(1.06);
+            }
+            66% {
+                transform: translate(-20px, 35px) scale(0.94);
+            }
+        }
+
+        @keyframes float3 {
+            0%,
+            100% {
+                transform: translate(0, 0) scale(1);
+            }
+            50% {
+                transform: translate(-30px, -30px) scale(1.04);
+            }
+        }
+
+        /* ============ 主容器 ============ */
+        .main-container {
+            position: relative;
+            z-index: 1;
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 0 24px;
+        }
+
+        /* ============ 顶部导航 ============ */
+        .top-bar {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--border-light);
+            padding: 14px 0;
+            transition: var(--transition);
+        }
+
+        .top-bar-inner {
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 0 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .logo-area {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 700;
+            font-size: 1.15rem;
+            color: var(--primary);
+            letter-spacing: -0.01em;
+        }
+
+        .logo-icon {
+            width: 38px;
+            height: 38px;
+            background: linear-gradient(135deg, var(--primary), var(--accent));
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            color: white;
+            flex-shrink: 0;
+        }
+
+        .top-bar-cta {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            background: var(--xianyu-orange);
+            color: #fff;
+            padding: 9px 18px;
+            border-radius: 25px;
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 0.9rem;
+            transition: var(--transition);
+            white-space: nowrap;
+            letter-spacing: 0.01em;
+        }
+
+        .top-bar-cta:hover {
+            background: var(--xianyu-orange-hover);
+            transform: translateY(-1px);
+            box-shadow: 0 6px 20px rgba(255, 107, 43, 0.35);
+        }
+
+        .top-bar-cta .cart-icon {
+            font-size: 1.1rem;
+        }
+
+        /* ============ Hero 区域 ============ */
+        .hero-section {
+            text-align: center;
+            padding: 56px 20px 40px;
+            position: relative;
+        }
+
+        .hero-badge {
+            display: inline-block;
+            background: linear-gradient(135deg, #eff6ff, #e0f2fe);
+            color: var(--accent);
+            padding: 6px 16px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            letter-spacing: 0.02em;
+            margin-bottom: 20px;
+            border: 1px solid #bae6fd;
+        }
+
+        .hero-title {
+            font-size: clamp(1.8rem, 3.5vw, 2.6rem);
+            font-weight: 800;
+            color: var(--primary);
+            letter-spacing: -0.02em;
+            line-height: 1.25;
+            margin-bottom: 16px;
+        }
+
+        .hero-title .highlight {
+            background: linear-gradient(135deg, var(--accent), #0284c7);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .hero-subtitle {
+            font-size: 1.1rem;
+            color: var(--text-secondary);
+            max-width: 650px;
+            margin: 0 auto 28px;
+            line-height: 1.6;
+        }
+
+        .hero-cta-group {
+            display: flex;
+            gap: 14px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 13px 28px;
+            border-radius: 30px;
+            font-weight: 600;
+            font-size: 1rem;
+            text-decoration: none;
+            transition: var(--transition);
+            cursor: pointer;
+            letter-spacing: 0.01em;
+            border: none;
+            white-space: nowrap;
+        }
+
+        .btn-primary {
+            background: var(--xianyu-orange);
+            color: #fff;
+            box-shadow: 0 8px 24px rgba(255, 107, 43, 0.3);
+        }
+
+        .btn-primary:hover {
+            background: var(--xianyu-orange-hover);
+            transform: translateY(-2px);
+            box-shadow: 0 12px 32px rgba(255, 107, 43, 0.4);
+        }
+
+        .btn-outline {
+            background: #fff;
+            color: var(--primary);
+            border: 2px solid var(--border);
+        }
+
+        .btn-outline:hover {
+            border-color: var(--accent);
+            color: var(--accent);
+            background: #f8fafc;
+            transform: translateY(-1px);
+            box-shadow: var(--shadow-md);
+        }
+
+        .btn-pulse {
+            animation: pulse-ring 2.5s ease-out infinite;
+        }
+
+        @keyframes pulse-ring {
+            0% {
+                box-shadow: 0 0 0 0 rgba(255, 107, 43, 0.5);
+            }
+            70% {
+                box-shadow: 0 0 0 18px rgba(255, 107, 43, 0);
+            }
+            100% {
+                box-shadow: 0 0 0 0 rgba(255, 107, 43, 0);
+            }
+        }
+
+        /* ============ 数据亮点条 ============ */
+        .stats-strip {
+            display: flex;
+            justify-content: center;
+            gap: 40px;
+            flex-wrap: wrap;
+            padding: 32px 20px;
+            margin: 0 auto 20px;
+            max-width: 800px;
+            background: var(--bg-card);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border-light);
+        }
+
+        .stat-item {
+            text-align: center;
+            min-width: 100px;
+        }
+
+        .stat-number {
+            font-size: 2rem;
+            font-weight: 800;
+            color: var(--primary);
+            letter-spacing: -0.02em;
+            line-height: 1;
+        }
+
+        .stat-number .plus {
+            color: var(--accent);
+            font-size: 1.4rem;
+        }
+
+        .stat-label {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            margin-top: 6px;
+            font-weight: 500;
+        }
+
+        /* ============ 服务详情区 ============ */
+        .services-section {
+            padding: 20px 0 40px;
+        }
+
+        .section-header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .section-tag {
+            display: inline-block;
+            font-size: 0.8rem;
+            font-weight: 700;
+            color: var(--accent);
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            margin-bottom: 8px;
+        }
+
+        .section-title {
+            font-size: clamp(1.4rem, 2.5vw, 1.8rem);
+            font-weight: 700;
+            color: var(--primary);
+            letter-spacing: -0.015em;
+            margin-bottom: 8px;
+        }
+
+        .section-desc {
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+            max-width: 550px;
+            margin: 0 auto;
+        }
+
+        .services-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 20px;
+        }
+
+        .service-card {
+            background: var(--bg-card);
+            border-radius: var(--radius-lg);
+            padding: 28px 26px;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border-light);
+            transition: var(--transition-slow);
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .service-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, var(--accent), var(--primary-light));
+            opacity: 0;
+            transition: var(--transition-slow);
+            border-radius: 0 0 3px 3px;
+        }
+
+        .service-card:hover {
+            transform: translateY(-4px);
+            box-shadow: var(--shadow-lg);
+            border-color: #cbd5e1;
+        }
+
+        .service-card:hover::before {
+            opacity: 1;
+        }
+
+        .service-card-icon {
+            width: 50px;
+            height: 50px;
+            border-radius: var(--radius-sm);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.6rem;
+            flex-shrink: 0;
+        }
+
+        .icon-blue {
+            background: #eff6ff;
+            color: #3b82f6;
+        }
+        .icon-cyan {
+            background: #ecfeff;
+            color: #06b6d4;
+        }
+        .icon-indigo {
+            background: #eef2ff;
+            color: #6366f1;
+        }
+        .icon-amber {
+            background: #fffbeb;
+            color: #f59e0b;
+        }
+        .icon-emerald {
+            background: #ecfdf5;
+            color: #10b981;
+        }
+        .icon-rose {
+            background: #fff1f2;
+            color: #f43f5e;
+        }
+
+        .service-card h3 {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: var(--primary);
+            letter-spacing: -0.01em;
+        }
+
+        .service-card p {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            line-height: 1.65;
+            flex-grow: 1;
+        }
+
+        .service-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: auto;
+        }
+
+        .service-tag {
+            font-size: 0.75rem;
+            padding: 4px 10px;
+            border-radius: 14px;
+            background: #f1f5f9;
+            color: #475569;
+            font-weight: 500;
+            white-space: nowrap;
+        }
+
+        /* ============ 特色服务高亮卡片 ============ */
+        .featured-service {
+            background: linear-gradient(135deg, #f8fafc 0%, #e0f2fe 100%);
+            border: 2px solid #bae6fd;
+            border-radius: var(--radius-xl);
+            padding: 36px 30px;
+            margin: 36px 0;
+            display: flex;
+            align-items: flex-start;
+            gap: 24px;
+            flex-wrap: wrap;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .featured-service::after {
+            content: '';
+            position: absolute;
+            right: -40px;
+            top: -40px;
+            width: 180px;
+            height: 180px;
+            border-radius: 50%;
+            background: rgba(14, 165, 233, 0.06);
+            pointer-events: none;
+        }
+
+        .featured-badge {
+            display: inline-block;
+            background: var(--accent);
+            color: #fff;
+            padding: 5px 14px;
+            border-radius: 16px;
+            font-size: 0.78rem;
+            font-weight: 700;
+            letter-spacing: 0.03em;
+            margin-bottom: 10px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .featured-service h3 {
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: var(--primary);
+            position: relative;
+            z-index: 1;
+        }
+
+        .featured-service .featured-desc {
+            position: relative;
+            z-index: 1;
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+            line-height: 1.7;
+        }
+
+        .featured-service .featured-list {
+            list-style: none;
+            padding: 0;
+            position: relative;
+            z-index: 1;
+        }
+
+        .featured-service .featured-list li {
+            padding: 6px 0 6px 24px;
+            position: relative;
+            font-size: 0.9rem;
+            color: #334155;
+        }
+
+        .featured-service .featured-list li::before {
+            content: '✓';
+            position: absolute;
+            left: 0;
+            color: var(--accent);
+            font-weight: 700;
+            font-size: 0.85rem;
+        }
+
+        /* ============ CTA 区域 ============ */
+        .cta-section {
+            text-align: center;
+            padding: 48px 24px;
+            background: linear-gradient(160deg, #1a3c5e 0%, #0f2b45 40%, #1e5a8a 100%);
+            border-radius: var(--radius-xl);
+            margin: 40px 0;
+            position: relative;
+            overflow: hidden;
+            color: #fff;
+        }
+
+        .cta-section::before {
+            content: '';
+            position: absolute;
+            top: -60px;
+            right: -60px;
+            width: 250px;
+            height: 250px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.03);
+            pointer-events: none;
+        }
+
+        .cta-section::after {
+            content: '';
+            position: absolute;
+            bottom: -40px;
+            left: -40px;
+            width: 180px;
+            height: 180px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.03);
+            pointer-events: none;
+        }
+
+        .cta-content {
+            position: relative;
+            z-index: 1;
+        }
+
+        .cta-section h2 {
+            font-size: clamp(1.3rem, 2.2vw, 1.7rem);
+            font-weight: 700;
+            margin-bottom: 12px;
+            letter-spacing: -0.01em;
+        }
+
+        .cta-section .cta-desc {
+            font-size: 1rem;
+            opacity: 0.85;
+            margin-bottom: 24px;
+            max-width: 500px;
+            margin-left: auto;
+            margin-right: auto;
+            line-height: 1.6;
+        }
+
+        .cta-btn-large {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            background: var(--xianyu-orange);
+            color: #fff;
+            padding: 15px 36px;
+            border-radius: 32px;
+            font-size: 1.1rem;
+            font-weight: 700;
+            text-decoration: none;
+            transition: var(--transition);
+            box-shadow: 0 10px 30px rgba(255, 107, 43, 0.4);
+            letter-spacing: 0.02em;
+            position: relative;
+            z-index: 1;
+        }
+
+        .cta-btn-large:hover {
+            background: #fff;
+            color: var(--xianyu-orange);
+            transform: translateY(-3px);
+            box-shadow: 0 16px 40px rgba(255, 255, 255, 0.3);
+        }
+
+        .cta-btn-large .arrow {
+            transition: var(--transition);
+            font-size: 1.2rem;
+        }
+
+        .cta-btn-large:hover .arrow {
+            transform: translateX(4px);
+        }
+
+        .cta-link-text {
+            display: block;
+            margin-top: 16px;
+            font-size: 0.8rem;
+            opacity: 0.6;
+            word-break: break-all;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* ============ 底部 ============ */
+        .footer {
+            text-align: center;
+            padding: 32px 20px;
+            color: var(--text-light);
+            font-size: 0.85rem;
+            border-top: 1px solid var(--border-light);
+            margin-top: 40px;
+        }
+
+        .footer a {
+            color: var(--accent);
+            text-decoration: none;
+            font-weight: 500;
+        }
+
+        .footer a:hover {
+            text-decoration: underline;
+        }
+
+        /* ============ 响应式设计 ============ */
+        @media (max-width: 768px) {
+            .services-grid {
+                grid-template-columns: 1fr;
+                gap: 14px;
+            }
+
+            .stats-strip {
+                gap: 20px;
+                padding: 20px 14px;
+            }
+
+            .stat-number {
+                font-size: 1.5rem;
+            }
+
+            .stat-label {
+                font-size: 0.75rem;
+            }
+
+            .hero-section {
+                padding: 36px 12px 28px;
+            }
+
+            .hero-title {
+                font-size: 1.5rem;
+            }
+
+            .hero-subtitle {
+                font-size: 0.9rem;
+            }
+
+            .btn {
+                padding: 11px 22px;
+                font-size: 0.9rem;
+            }
+
+            .featured-service {
+                padding: 24px 18px;
+                gap: 14px;
+            }
+
+            .cta-section {
+                padding: 32px 16px;
+                margin: 24px 0;
+                border-radius: var(--radius-lg);
+            }
+
+            .cta-btn-large {
+                padding: 13px 26px;
+                font-size: 0.95rem;
+            }
+
+            .top-bar-inner {
+                padding: 0 12px;
+            }
+
+            .logo-area {
+                font-size: 0.95rem;
+                gap: 6px;
+            }
+
+            .logo-icon {
+                width: 30px;
+                height: 30px;
+                font-size: 1rem;
+                border-radius: 8px;
+            }
+
+            .top-bar-cta {
+                padding: 7px 14px;
+                font-size: 0.8rem;
+            }
+
+            .service-card {
+                padding: 20px 18px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .hero-cta-group {
+                flex-direction: column;
+                align-items: center;
+                gap: 10px;
+            }
+
+            .hero-cta-group .btn {
+                width: 100%;
+                justify-content: center;
+            }
+
+            .stats-strip {
+                gap: 12px;
+                padding: 16px 10px;
+            }
+
+            .stat-item {
+                min-width: 70px;
+            }
+
+            .stat-number {
+                font-size: 1.3rem;
+            }
+
+            .service-card-icon {
+                width: 40px;
+                height: 40px;
+                font-size: 1.3rem;
+            }
+
+            .service-card h3 {
+                font-size: 1rem;
+            }
+
+            .service-card p {
+                font-size: 0.82rem;
+            }
+        }
+
+        /* ============ 波形装饰线 ============ */
+        .wave-divider {
+            position: relative;
+            height: 40px;
+            margin: 10px 0;
+            overflow: hidden;
+            opacity: 0.5;
+        }
+
+        .wave-divider svg {
+            position: absolute;
+            width: 200%;
+            height: 100%;
+            animation: wave-scroll 8s linear infinite;
+        }
+
+        @keyframes wave-scroll {
+            0% {
+                transform: translateX(0);
+            }
+            100% {
+                transform: translateX(-50%);
+            }
+        }
+
+        /* ============ 闲鱼口令复制 ============ */
+        .copy-hint {
+            display: inline-block;
+            font-size: 0.78rem;
+            color: #94a3b8;
+            cursor: pointer;
+            padding: 4px 10px;
+            border-radius: 12px;
+            background: #f1f5f9;
+            transition: var(--transition);
+            user-select: all;
+            margin-top: 8px;
+        }
+
+        .copy-hint:hover {
+            background: #e2e8f0;
+            color: #64748b;
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #1e293b;
+            color: #fff;
+            padding: 10px 24px;
+            border-radius: 25px;
+            font-size: 0.9rem;
+            z-index: 999;
+            opacity: 0;
+            transition: opacity 0.35s ease;
+            pointer-events: none;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+        }
+
+        .toast.show {
+            opacity: 1;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 背景装饰 -->
+    <div class="bg-decoration">
+        <div class="bg-circle bg-circle-1"></div>
+        <div class="bg-circle bg-circle-2"></div>
+        <div class="bg-circle bg-circle-3"></div>
+    </div>
+
+    <!-- 顶部导航栏 -->
+    <div class="top-bar">
+        <div class="top-bar-inner">
+            <div class="logo-area">
+                <div class="logo-icon">🌍</div>
+                <span>地震数据服务</span>
+            </div>
+            <a href="https://m.tb.cn/h.Rdx0Ngg?tk=ZCAq5F67bsR" target="_blank" rel="noopener noreferrer" class="top-bar-cta" title="前往闲鱼店铺">
+                <span class="cart-icon">🛒</span> 闲鱼店铺
+            </a>
+        </div>
+    </div>
+
+    <!-- 主容器 -->
+    <div class="main-container">
+
+        <!-- Hero 区域 -->
+        <section class="hero-section">
+            <div class="hero-badge">🔬 专业地震工程数据服务</div>
+            <h1 class="hero-title">
+                地震动数据 · <span class="highlight">一站式解决方案</span>
+            </h1>
+            <p class="hero-subtitle">
+                基于<strong>PEER地震数据库</strong>，提供全面的地震动记录获取、分类整理、多参数筛选、
+                规范反应谱匹配选取以及结构易损性分析服务，助力您的地震工程研究。
+            </p>
+            <div class="hero-cta-group">
+                <a href="https://m.tb.cn/h.Rdx0Ngg?tk=ZCAq5F67bsR" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-pulse">
+                    🛒 前往闲鱼店铺选购
+                </a>
+                <a href="#services" class="btn btn-outline">
+                    📋 查看服务详情
+                </a>
+            </div>
+        </section>
+
+        <!-- 数据亮点统计 -->
+        <div class="stats-strip">
+            <div class="stat-item">
+                <div class="stat-number">20,000<span class="plus">+</span></div>
+                <div class="stat-label">PEER地震动记录</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-number">600<span class="plus">+</span></div>
+                <div class="stat-label">全球地震事件</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-number">15<span class="plus">+</span></div>
+                <div class="stat-label">筛选参数维度</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-number">100<span class="plus">%</span></div>
+                <div class="stat-label">规范反应谱匹配</div>
+            </div>
+        </div>
+
+        <!-- 波形装饰线 -->
+        <div class="wave-divider">
+            <svg viewBox="0 0 1200 40" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M0,20 C40,5 80,35 120,20 C160,5 200,35 240,20 C280,5 320,35 360,20 C400,5 440,35 480,20 C520,5 560,35 600,20 C640,5 680,35 720,20 C760,5 800,35 840,20 C880,5 920,35 960,20 C1000,5 1040,35 1080,20 C1120,5 1160,35 1200,20"
+                fill="none" stroke="#bae6fd" stroke-width="2" stroke-linecap="round" />
+            </svg>
+        </div>
+
+        <!-- 服务详情区 -->
+        <section class="services-section" id="services">
+            <div class="section-header">
+                <div class="section-tag">核心服务</div>
+                <h2 class="section-title">全方位地震数据服务</h2>
+                <p class="section-desc">从数据获取到深度分析，覆盖地震工程研究全流程</p>
+            </div>
+
+            <div class="services-grid">
+                <!-- 服务1：PEER地震数据提供 -->
+                <div class="service-card">
+                    <div class="service-card-icon icon-blue">📊</div>
+                    <h3>PEER地震数据提供</h3>
+                    <p>
+                        获取<strong>PEER Ground Motion Database</strong>（太平洋地震工程研究中心数据库）
+                        中的完整地震动记录，包含加速度时程、速度时程、位移时程及对应的反应谱数据。
+                        覆盖全球主要地震事件，数据格式标准化，可直接用于工程分析与研究。
+                    </p>
+                    <div class="service-tags">
+                        <span class="service-tag">加速度时程</span>
+                        <span class="service-tag">反应谱</span>
+                        <span class="service-tag">PEER NGA</span>
+                    </div>
+                </div>
+
+                <!-- 服务2：地震分类整理 -->
+                <div class="service-card">
+                    <div class="service-card-icon icon-cyan">📁</div>
+                    <h3>地震数据分类整理</h3>
+                    <p>
+                        按<strong>震级、断层类型、场地条件、震源深度、断层距</strong>等多种维度对地震数据进行系统分类。
+                        提供清晰的文件目录结构和元数据汇总表，方便快速定位所需数据类型，
+                        大幅提升数据检索效率。
+                    </p>
+                    <div class="service-tags">
+                        <span class="service-tag">震级分类</span>
+                        <span class="service-tag">断层类型</span>
+                        <span class="service-tag">场地Vs30</span>
+                    </div>
+                </div>
+
+                <!-- 服务3：网站数据全部内容 -->
+                <div class="service-card">
+                    <div class="service-card-icon icon-indigo">💾</div>
+                    <h3>网站数据全部内容</h3>
+                    <p>
+                        提供PEER数据库<strong>完整镜像数据</strong>，包括所有公开可用的地震动记录、
+                        台站信息、地震事件参数、场地特征参数等。数据量庞大，涵盖
+                        从历史地震到最新事件的全部内容，满足大规模批量分析需求。
+                    </p>
+                    <div class="service-tags">
+                        <span class="service-tag">完整数据库</span>
+                        <span class="service-tag">台站信息</span>
+                        <span class="service-tag">事件参数</span>
+                    </div>
+                </div>
+
+                <!-- 服务4：多参数筛选 -->
+                <div class="service-card">
+                    <div class="service-card-icon icon-amber">🔍</div>
+                    <h3>多参数智能筛选</h3>
+                    <p>
+                        支持<strong>15+参数</strong>的精细化筛选：震级范围(Mw)、断层距(Rjb/Rrup)、
+                        场地剪切波速(Vs30)、断层机制、持续时间、PGA/PGV范围、
+                        频谱形状参数等。可自由组合筛选条件，精准定位目标数据。
+                    </p>
+                    <div class="service-tags">
+                        <span class="service-tag">Mw震级</span>
+                        <span class="service-tag">Rjb/Rrup</span>
+                        <span class="service-tag">Vs30</span>
+                        <span class="service-tag">PGA/PGV</span>
+                    </div>
+                </div>
+
+                <!-- 服务5：规范反应谱选取 -->
+                <div class="service-card">
+                    <div class="service-card-icon icon-emerald">🎯</div>
+                    <h3>规范反应谱地震数据选取</h3>
+                    <p>
+                        根据<strong>《建筑抗震设计规范》(GB 50011-2010)</strong>等标准的设计反应谱，
+                        从PEER数据库中智能选取和缩放地震动记录。确保所选地震动在目标周期范围内
+                        （如0.2T₁~1.5T₁）的平均反应谱与规范反应谱<strong>高度匹配</strong>，
+                        满足时程分析选波要求。
+                    </p>
+                    <div class="service-tags">
+                        <span class="service-tag">规范反应谱</span>
+                        <span class="service-tag">时程分析</span>
+                        <span class="service-tag">地震动缩放</span>
+                    </div>
+                </div>
+
+                <!-- 服务6：易损性分析 -->
+                <div class="service-card">
+                    <div class="service-card-icon icon-rose">📈</div>
+                    <h3>结构易损性分析服务</h3>
+                    <p>
+                        基于<strong>增量动力分析(IDA)</strong>方法，利用大量地震动输入对结构模型
+                        进行非线性动力时程分析，建立<strong>概率地震需求模型(PSDM)</strong>，
+                        生成易损性曲线。评估结构在不同地震强度下的损伤概率，
+                        为抗震设计和风险评估提供依据。
+                    </p>
+                    <div class="service-tags">
+                        <span class="service-tag">IDA分析</span>
+                        <span class="service-tag">易损性曲线</span>
+                        <span class="service-tag">PSDM</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 特色服务：规范反应谱选取详解 -->
+        <div class="featured-service">
+            <div style="flex: 1; min-width: 260px;">
+                <span class="featured-badge">⭐ 核心特色</span>
+                <h3>规范反应谱匹配选取</h3>
+                <p class="featured-desc" style="margin-top: 8px;">
+                    严格按照抗震规范要求，从PEER数据库中筛选出与<strong>目标设计反应谱</strong>匹配的地震动记录组。
+                    采用先进的缩放与匹配算法，确保选取结果满足规范对时程分析输入地震动的各项要求。
+                </p>
+            </div>
+            <div style="flex: 1; min-width: 240px;">
+                <ul class="featured-list">
+                    <li>支持<strong>GB 50011-2010</strong>规范反应谱</li>
+                    <li>目标周期范围精确匹配（0.2T₁~1.5T₁）</li>
+                    <li>地震动数量可按需选取（3组、7组、11组等）</li>
+                    <li>提供匹配误差统计与可视化图表</li>
+                    <li>支持<strong>ASCE 7、Eurocode 8</strong>等国际规范</li>
+                    <li>输出标准化数据文件，即取即用</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- CTA 区域 -->
+        <section class="cta-section">
+            <div class="cta-content">
+                <h2>🚀 需要专业地震数据服务？</h2>
+                <p class="cta-desc">
+                    访问我的闲鱼店铺，获取PEER地震数据、规范反应谱选波、易损性分析等全套服务。
+                    专业可靠，欢迎咨询！
+                </p>
+                <a href="https://m.tb.cn/h.Rdx0Ngg?tk=ZCAq5F67bsR" target="_blank" rel="noopener noreferrer" class="cta-btn-large">
+                    🛒 立即前往闲鱼店铺 <span class="arrow">→</span>
+                </a>
+                <span class="cta-link-text" style="display:block; margin-top:14px;">
+                    闲鱼链接：https://m.tb.cn/h.Rdx0Ngg?tk=ZCAq5F67bsR
+                </span>
+                <span class="copy-hint" onclick="copyXianyuLink()" title="点击复制闲鱼口令">
+                    📋 点击复制淘口令：ZCAq5F67bsR CA381
+                </span>
+            </div>
+        </section>
+
+        <!-- 底部 -->
+        <footer class="footer">
+            <p>© 2025 地震工程数据服务 | PEER数据库 · 反应谱选取 · 易损性分析</p>
+            <p style="margin-top: 6px;">
+                闲鱼店铺：
+                <a href="https://m.tb.cn/h.Rdx0Ngg?tk=ZCAq5F67bsR" target="_blank" rel="noopener noreferrer">
+                    https://m.tb.cn/h.Rdx0Ngg
+                </a>
+            </p>
+            <p style="margin-top: 4px; font-size: 0.75rem; color: #b0b8c1;">
+                淘口令：ZCAq5F67bsR CA381
+            </p>
+        </footer>
+
+    </div>
+
+    <!-- Toast 提示 -->
+    <div class="toast" id="toast">✅ 淘口令已复制，打开闲鱼APP即可</div>
+
+    <script>
+        // 复制闲鱼口令
+        function copyXianyuLink() {
+            const copyText = 'ZCAq5F67bsR CA381';
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(copyText).then(() => {
+                    showToast('✅ 淘口令已复制，打开闲鱼APP即可自动识别');
+                }).catch(() => {
+                    fallbackCopy(copyText);
+                });
+            } else {
+                fallbackCopy(copyText);
+            }
+        }
+
+        function fallbackCopy(text) {
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            textarea.style.position = 'fixed';
+            textarea.style.left = '-9999px';
+            textarea.style.top = '-9999px';
+            document.body.appendChild(textarea);
+            textarea.focus();
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                showToast('✅ 淘口令已复制，打开闲鱼APP即可自动识别');
+            } catch (e) {
+                showToast('⚠️ 复制失败，请手动复制：ZCAq5F67bsR CA381');
+            }
+            document.body.removeChild(textarea);
+        }
+
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.classList.add('show');
+            clearTimeout(toast._timeout);
+            toast._timeout = setTimeout(() => {
+                toast.classList.remove('show');
+            }, 2500);
+        }
+
+        // 页面加载完成
+        document.addEventListener('DOMContentLoaded', () => {
+            console.log('🌍 地震工程数据服务页面已就绪');
+            console.log('🛒 闲鱼链接：https://m.tb.cn/h.Rdx0Ngg?tk=ZCAq5F67bsR');
+        });
+    </script>
+</body>
+</html>
